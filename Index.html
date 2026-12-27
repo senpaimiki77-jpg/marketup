@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Up</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; margin: 0; background: #ffffff; color: #222; padding-top: 160px; padding-bottom: 76px; }
+  .cache { display: none !important; }
+
+  #haut { position: fixed; top: 0; left: 0; right: 0; z-index: 10; background: #ffc400; }
+  #titre-site { padding: 14px 16px 8px; font-size: 22px; font-weight: bold; }
+  #zone-recherche { padding: 0 12px 8px; }
+  #recherche { width: 100%; padding: 10px 14px; margin: 0; font-size: 16px; border: 0; border-radius: 20px; background: #ffffff; }
+  .categories { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 10px; }
+  .categories button { background: #fffbea; border: 1px solid #ffe082; white-space: nowrap; padding: 8px 12px; border-radius: 20px; font-size: 15px; }
+  .categories button.actif { background: #222; color: #ffc400; border-color: #222; }
+
+  #bas { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; background: #ffffff; border-top: 2px solid #ffc400; }
+  #bas button { flex: 1; background: none; border: 0; padding: 10px 0; font-size: 13px; color: #555; border-radius: 0; font-weight: normal; }
+  #bas button .ico { display: block; font-size: 22px; }
+  #bas button.actif { color: #222; font-weight: bold; background: #fffbea; }
+
+  main { padding: 12px; }
+  button { background: #ffc400; color: #222; border: 0; padding: 10px 14px; border-radius: 6px; font-size: 16px; font-weight: bold; }
+  form, .carte { background: #fffbea; border: 1px solid #ffe082; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+  input, textarea, select { width: 100%; padding: 8px; margin: 6px 0; font-size: 16px; border: 1px solid #ddd; border-radius: 6px; background: white; }
+  input[type=checkbox] { width: auto; margin-right: 8px; }
+  label.case { display: block; margin: 8px 0; font-size: 16px; }
+  label.champ { display: block; font-size: 14px; color: #555; margin-top: 8px; }
+  #apercu { max-width: 100%; max-height: 160px; margin-top: 6px; border-radius: 6px; }
+  .gain { font-size: 22px; font-weight: bold; color: #b88700; }
+  .lien-texte { background: none; color: #222; padding: 0; font-size: 14px; font-weight: normal; text-decoration: underline; margin-top: 8px; }
+  .erreur { color: #c62828; font-size: 14px; margin: 4px 0; }
+
+  .entete-profil { display: flex; align-items: center; gap: 14px; }
+  .rond { width: 72px; height: 72px; border-radius: 50%; background: #ffc400; color: #222; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; overflow: hidden; flex: 0 0 72px; }
+  .rond img { width: 100%; height: 100%; object-fit: cover; }
+  .entete-profil h3 { margin: 0 0 4px; }
+  .entete-profil p { margin: 2px 0; font-size: 14px; }
+  .bio { margin-top: 10px; font-size: 15px; }
+  #apercu-profil { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: block; margin: 6px 0; }
+
+  .grille { display: flex; flex-direction: column; gap: 14px; }
+  .annonce { background: #fffbea; border: 1px solid #ffe082; border-radius: 10px; overflow: hidden; position: relative; }
+  .annonce.booste { border: 2px solid #ffc400; box-shadow: 0 0 8px #ffc40088; }
+  .annonce img.photo { width: 100%; height: 200px; object-fit: cover; display: block; background: #eee; cursor: pointer; }
+  .annonce .texte { padding: 10px; }
+  .annonce h3 { margin: 0 0 4px; font-size: 17px; }
+  .annonce p { margin: 4px 0; font-size: 14px; }
+  .prix { color: #b88700; font-weight: bold; }
+  .etiquette { font-size: 12px; color: #777; }
+  .vues { font-size: 13px; color: #555; }
+  .livraison { font-size: 13px; color: #2e7d32; font-weight: bold; }
+  .badge { position: absolute; top: 8px; left: 8px; background: #222; color: #ffc400; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+  .coeur { position: absolute; top: 6px; right: 6px; background: #ffffffcc; color: #999; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 40px; }
+  .coeur.fav { color: #e53935; }
+  .vendeur { background: none; color: #222; padding: 0; font-size: 14px; font-weight: normal; text-decoration: underline; }
+  .retour { background: #fffbea; border: 1px solid #ffe082; margin-bottom: 12px; }
+
+  #detail { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; background: #ffffff; overflow-y: auto; }
+  #detail img { width: 100%; max-height: 60vh; object-fit: contain; background: #111; display: block; }
+  #detail .corps { padding: 14px; }
+  #detail h2 { margin: 0 0 6px; }
+  #fermer-detail { position: fixed; top: 10px; right: 10px; z-index: 30; background: #222; color: #ffc400; border-radius: 20px; }
+</style>
+</head>
+<body>
+
+<div id="haut">
+  <div id="titre-site">Market Up</div>
+  <div id="zone-recherche">
+    <input id="recherche" type="search" placeholder="🔍 Rechercher une annonce">
+  </div>
+  <div class="categories" id="categories"></div>
+</div>
+
+<main>
+
+  <section id="page-accueil">
+    <div class="grille" id="liste"></div>
+  </section>
+
+  <section id="page-inscription" class="cache">
+    <form id="inscription">
+      <h3 id="titre-inscription">Inscription</h3>
+      <input id="nom" placeholder="Nom" required>
+      <input id="prenom" placeholder="Prénom" required>
+      <input id="telephone" type="tel" placeholder="Numéro de téléphone" required>
+      <input id="google" type="email" placeholder="Adresse Google (Gmail)" required>
+      <input id="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)" minlength="6" required>
+      <input id="mdp2" type="password" placeholder="Retapez le mot de passe" minlength="6" required>
+      <p class="erreur" id="erreur-inscription"></p>
+      <label class="champ">Photo de profil (facultatif)</label>
+      <input id="photo-profil" type="file" accept="image/*">
+      <img id="apercu-profil" class="cache" alt="Aperçu">
+      <textarea id="bio" placeholder="Une petite description de vous (facultatif)"></textarea>
+      <button type="submit">S'inscrire</button>
+      <p><button type="button" class="lien-texte" id="vers-connexion">J'ai déjà un compte, me connecter</button></p>
+    </form>
+  </section>
+
+  <section id="page-connexion" class="cache">
+    <form id="connexion">
+      <h3>Connexion</h3>
+      <input id="c-telephone" type="tel" placeholder="Numéro de téléphone" required>
+      <input id="c-mdp" type="password" placeholder="Mot de passe" required>
+      <p class="erreur" id="erreur-connexion"></p>
+      <button type="submit">Se connecter</button>
+      <p><button type="button" class="lien-texte" id="vers-inscription">Pas de compte, m'inscrire</button></p>
+    </form>
+  </section>
+
+  <section id="page-frais" class="cache">
+    <div class="carte">
+      <h3>Frais vendeur</h3>
+      <p>Pour publier des annonces, les frais sont de <b>2 500 FCFA par semaine</b>.</p>
+      <p id="etat-frais"></p>
+      <button id="payer-frais">Payer 2 500 FCFA (simulé)</button>
+    </div>
+  </section>
+
+  <section id="page-booster" class="cache">
+    <div class="carte">
+      <h3>Booster mes vues</h3>
+      <p>Votre annonce passe en haut de l'accueil. <b>100 vues pour 100 FCFA</b>.</p>
+      <select id="boost-annonce"></select>
+      <select id="boost-vues">
+        <option value="100">100 vues</option>
+        <option value="200">200 vues</option>
+        <option value="500">500 vues</option>
+        <option value="1000">1000 vues</option>
+        <option value="5000">5000 vues</option>
+      </select>
+      <p>Total : <b id="boost-total">100 FCFA</b></p>
+      <button id="payer-boost">Payer et booster (simulé)</button>
+    </div>
+  </section>
+
+  <section id="page-publier" class="cache">
+    <form id="formulaire">
+      <h3>Publier une annonce</h3>
+      <input id="titre" placeholder="Titre" required>
+      <select id="categorie" required></select>
+      <textarea id="description" placeholder="Description" required></textarea>
+      <input id="prix" type="number" placeholder="Prix en FCFA" required>
+      <label class="case"><input type="checkbox" id="livraison">Livraison possible</label>
+      <input id="photo" type="file" accept="image/*">
+      <img id="apercu" class="cache" alt="Aperçu">
+      <button type="submit">Publier</button>
+    </form>
+  </section>
+
+  <section id="page-profil" class="cache">
+    <div class="carte" id="infos-profil"></div>
+    <div class="carte">
+      <div>Argent gagné</div>
+      <div class="gain" id="gain">0 FCFA</div>
+    </div>
+    <h3>Mes favoris</h3>
+    <div class="grille" id="mes-favoris"></div>
+    <h3>Mes annonces</h3>
+    <div class="grille" id="mes-annonces"></div>
+    <p></p>
+    <button id="quitter">Quitter</button>
+  </section>
+
+  <section id="page-vendeur" class="cache">
+    <button class="retour" id="retour-vendeur">← Retour</button>
+    <div class="carte" id="infos-vendeur"></div>
+    <h3>Ses annonces</h3>
+    <div class="grille" id="annonces-vendeur"></div>
+  </section>
+
+</main>
+
+<div id="detail" class="cache">
+  <button id="fermer-detail">✕ Fermer</button>
+  <img id="detail-photo" alt="">
+  <div class="corps" id="detail-corps"></div>
+</div>
+
+<div id="bas">
+  <button id="btn-accueil" class="actif"><span class="ico">🏠</span>Accueil</button>
+  <button id="btn-booster"><span class="ico">🚀</span>Booster</button>
+  <button id="btn-publier"><span class="ico">➕</span>Publier</button>
+  <button id="btn-profil"><span class="ico">👤</span>Profil</button>
+</div>
+
+<script>
+  const CATEGORIES = ["Tout", "Téléphones", "Baskets", "Vêtements", "Appareils ménagers", "Chapeaux", "Voitures", "Parfumerie"];
+  const FRAIS = 2500;
+  const SEMAINE = 7 * 24 * 60 * 60 * 1000;
+  let categorieActive = "Tout";
+  let motRecherche = "";
+  let photoData = "";
+  let photoProfilData = "";
+  let actionApresInscription = null;
+
+  let annonces = JSON.parse(localStorage.getItem("annonces") || "null") || [
+    { id: 1, vendeur: "", vendeurNom: "Market Up", titre: "Téléphone Samsung", categorie: "Téléphones", description: "Très bon état", prix: 85000, photo: "", vues: 0, livraison: true, boost: 0 },
+    { id: 2, vendeur: "", vendeurNom: "Market Up", titre: "Baskets blanches", categorie: "Baskets", description: "Pointure 42", prix: 20000, photo: "", vues: 0, livraison: false, boost: 0 },
+    { id: 3, vendeur: "", vendeurNom: "Market Up", titre: "Robe en pagne", categorie: "Vêtements", description: "Taille M, neuve", prix: 15000, photo: "", vues: 0, livraison: true, boost: 0 },
+    { id: 4, vendeur: "", vendeurNom: "Market Up", titre: "Mixeur", categorie: "Appareils ménagers", description: "Peu servi", prix: 18000, photo: "", vues: 0, livraison: false, boost: 0 }
+  ];
+  let comptes = JSON.parse(localStorage.getItem("comptes") || "{}");
+  let membre = null;
+  const telConnecte = localStorage.getItem("connecte");
+  if (telConnecte && comptes[telConnecte]) membre = comptes[telConnecte];
+  let gains = Number(localStorage.getItem("gains") || 0);
+  let profils = JSON.parse(localStorage.getItem("profils") || "{}");
+
+  const PAGES = ["accueil", "inscription", "connexion", "frais", "booster", "publier", "profil", "vendeur"];
+
+  // Liste des catégories dans le formulaire de publication (sans "Tout")
+  (function remplirCategories() {
+    const select = document.getElementById("categorie");
+    const vide = document.createElement("option");
+    vide.value = "";
+    vide.textContent = "Catégorie";
+    select.appendChild(vide);
+    CATEGORIES.filter((c) => c !== "Tout").forEach((c) => {
+      const o = document.createElement("option");
+      o.textContent = c;
+      select.appendChild(o);
+    });
+  })();
+
+  function sauverAnnonces() {
+    try {
+      localStorage.setItem("annonces", JSON.stringify(annonces));
+    } catch (e) {
+      alert("Mémoire pleine. Essayez une photo plus petite.");
+    }
+  }
+
+  function sauverMembre() {
+    if (!membre) return;
+    try {
+      comptes[membre.telephone] = membre;
+      localStorage.setItem("comptes", JSON.stringify(comptes));
+      localStorage.setItem("connecte", membre.telephone);
+      profils[membre.telephone] = { photo: membre.photo || "", bio: membre.bio || "" };
+      localStorage.setItem("profils", JSON.stringify(profils));
+    } catch (e) {
+      alert("Mémoire pleine. Essayez une photo plus petite.");
+    }
+  }
+
+  // Le mot de passe n'est jamais gardé en clair, seulement une empreinte
+  // (simple protection locale : la vraie sécurité viendra avec le serveur)
+  function empreinte(texte) {
+    let h = 5381;
+    for (let i = 0; i < texte.length; i++) {
+      h = ((h << 5) + h + texte.charCodeAt(i)) | 0;
+    }
+    return String(h);
+  }
+
+  function aller(nom) {
+    fermerDetail();
+    PAGES.forEach((p) => {
+      document.getElementById("page-" + p).classList.toggle("cache", p !== nom);
+    });
+    const accueil = nom === "accueil";
+    document.getElementById("categories").classList.toggle("cache", !accueil);
+    document.getElementById("zone-recherche").classList.toggle("cache", !accueil);
+    document.body.style.paddingTop = accueil ? "160px" : "56px";
+    ["accueil", "booster", "publier", "profil"].forEach((p) => {
+      document.getElementById("btn-" + p).classList.toggle("actif", p === nom);
+    });
+    if (nom === "profil") afficherProfil();
+    if (nom === "frais") afficherFrais();
+    if (nom === "booster") afficherBooster();
+    window.scrollTo(0, 0);
+  }
+
+  function demanderInscription(titre, suite) {
+    actionApresInscription = suite;
+    document.getElementById("titre-inscription").textContent = titre;
+    document.getElementById("erreur-inscription").textContent = "";
+    aller("inscription");
+  }
+
+  function fraisValides() {
+    return membre && membre.fraisJusque && membre.fraisJusque > Date.now();
+  }
+
+  function afficherFrais() {
+    const etat = document.getElementById("etat-frais");
+    if (fraisValides()) {
+      etat.textContent = "Vos frais sont payés jusqu'au " + new Date(membre.fraisJusque).toLocaleDateString("fr-FR") + ".";
+    } else {
+      etat.textContent = "Vos frais ne sont pas payés pour cette semaine.";
+    }
+  }
+
+  function afficherCategories() {
+    const zone = document.getElementById("categories");
+    zone.innerHTML = "";
+    CATEGORIES.forEach((c) => {
+      const b = document.createElement("button");
+      b.textContent = c;
+      if (c === categorieActive) b.className = "actif";
+      b.onclick = () => {
+        categorieActive = c;
+        afficherCategories();
+        afficherAnnonces();
+      };
+      zone.appendChild(b);
+    });
+  }
+
+  // ---------- Favoris ----------
+  function estFavori(a) {
+    return membre && (membre.favoris || []).indexOf(a.id) !== -1;
+  }
+
+  function basculerFavori(a) {
+    if (!membre) {
+      demanderInscription("Inscrivez-vous pour garder des favoris", () => aller("accueil"));
+      return;
+    }
+    membre.favoris = membre.favoris || [];
+    const i = membre.favoris.indexOf(a.id);
+    if (i === -1) membre.favoris.push(a.id); else membre.favoris.splice(i, 1);
+    sauverMembre();
+  }
+
+  // ---------- Rond du profil ----------
+  function creerRond(photo, prenom, nom) {
+    const rond = document.createElement("div");
+    rond.className = "rond";
+    if (photo) {
+      const img = document.createElement("img");
+      img.src = photo;
+      img.alt = "";
+      rond.appendChild(img);
+    } else {
+      const p = (prenom || "?").charAt(0);
+      const n = (nom || "").charAt(0);
+      rond.textContent = (p + n).toUpperCase();
+    }
+    return rond;
+  }
+
+  // ---------- Vue plein écran ----------
+  function ouvrirDetail(a) {
+    const sienne = membre && a.vendeur === membre.telephone;
+    if (!sienne) {
+      a.vues = (a.vues || 0) + 1;
+      if (a.boost > 0) a.boost = a.boost - 1;
+      sauverAnnonces();
+    }
+    const photo = document.getElementById("detail-photo");
+    photo.alt = a.titre;
+    if (a.photo) {
+      photo.src = a.photo;
+      photo.classList.remove("cache");
+    } else {
+      photo.removeAttribute("src");
+      photo.classList.add("cache");
+    }
+    const corps = document.getElementById("detail-corps");
+    corps.innerHTML = "<h2></h2><span class='etiquette'></span><p class='prix'></p><p class='desc'></p><p class='livraison'></p><p class='vendeur-nom'></p>";
+    corps.querySelector("h2").textContent = a.titre;
+    corps.querySelector(".etiquette").textContent = a.categorie;
+    corps.querySelector(".prix").textContent = a.prix + " FCFA";
+    corps.querySelector(".desc").textContent = a.description;
+    corps.querySelector(".livraison").textContent = a.livraison ? "🚚 Livraison possible" : "";
+    corps.querySelector(".vendeur-nom").textContent = "Vendeur : " + (a.vendeurNom || "inconnu");
+    if (!sienne) {
+      const b = document.createElement("button");
+      b.textContent = "Acheter";
+      b.onclick = () => acheter(a);
+      corps.appendChild(b);
+    }
+    document.getElementById("detail").classList.remove("cache");
+    document.getElementById("detail").scrollTop = 0;
+  }
+
+  function fermerDetail() {
+    document.getElementById("detail").classList.add("cache");
+  }
+
+  document.getElementById("fermer-detail").onclick = () => {
+    fermerDetail();
+    rafraichir();
+  };
+
+  // ---------- Cartes d'annonces ----------
+  function carte(a, avecAchat) {
+    const div = document.createElement("div");
+    div.className = "annonce" + (a.boost > 0 ? " booste" : "");
+    const img = document.createElement("img");
+    img.className = "photo";
+    img.alt = a.titre;
+    if (a.photo) img.src = a.photo;
+    if (avecAchat) img.onclick = () => ouvrirDetail(a);
+    const texte = document.createElement("div");
+    texte.className = "texte";
+    texte.innerHTML =
+      "<h3></h3><span class='etiquette'></span><p class='prix'></p><p class='livraison'></p><p class='vues'></p>";
+    texte.querySelector("h3").textContent = a.titre;
+    texte.querySelector(".etiquette").textContent = a.categorie;
+    texte.querySelector(".prix").textContent = a.prix + " FCFA";
+    texte.querySelector(".livraison").textContent = a.livraison ? "🚚 Livraison possible" : "";
+    texte.querySelector(".vues").textContent = "👁 " + (a.vues || 0) + " vue(s)";
+
+    if (avecAchat) {
+      const v = document.createElement("button");
+      v.className = "vendeur";
+      v.textContent = "Vendeur : " + (a.vendeurNom || "inconnu");
+      v.onclick = () => ouvrirVendeur(a);
+      texte.appendChild(v);
+      texte.appendChild(document.createElement("p"));
+      const b = document.createElement("button");
+      b.textContent = "Acheter";
+      b.onclick = () => acheter(a);
+      texte.appendChild(b);
+    }
+    div.appendChild(img);
+    if (a.boost > 0) {
+      const badge = document.createElement("div");
+      badge.className = "badge";
+      badge.textContent = "🚀 Boosté";
+      div.appendChild(badge);
+    }
+    const coeur = document.createElement("button");
+    coeur.className = "coeur" + (estFavori(a) ? " fav" : "");
+    coeur.textContent = estFavori(a) ? "♥" : "♡";
+    coeur.onclick = () => {
+      basculerFavori(a);
+      if (membre) rafraichir();
+    };
+    div.appendChild(coeur);
+    div.appendChild(texte);
+    return div;
+  }
+
+  function rafraichir() {
+    afficherAnnonces();
+    if (!document.getElementById("page-profil").classList.contains("cache")) afficherProfil();
+  }
+
+  function correspond(a) {
+    if (!motRecherche) return true;
+    const texte = (a.titre + " " + a.description + " " + a.categorie).toLowerCase();
+    return texte.indexOf(motRecherche) !== -1;
+  }
+
+  function afficherAnnonces() {
+    const liste = document.getElementById("liste");
+    liste.innerHTML = "";
+    let visibles = annonces.filter(
+      (a) => (categorieActive === "Tout" || a.categorie === categorieActive) && correspond(a)
+    );
+    if (visibles.length === 0) {
+      liste.textContent = motRecherche
+        ? "Aucune annonce ne correspond à « " + motRecherche + " »."
+        : "Aucune annonce dans cette catégorie.";
+      return;
+    }
+    visibles = visibles.slice().sort((x, y) => (y.boost > 0) - (x.boost > 0));
+    visibles.forEach((a) => liste.appendChild(carte(a, true)));
+  }
+
+  document.getElementById("recherche").oninput = function () {
+    motRecherche = this.value.trim().toLowerCase();
+    afficherAnnonces();
+  };
+
+  function ouvrirVendeur(annonce) {
+    const infos = document.getElementById("infos-vendeur");
+    infos.innerHTML = "";
+    const profil = profils[annonce.vendeur] || {};
+    const entete = document.createElement("div");
+    entete.className = "entete-profil";
+    const noms = (annonce.vendeurNom || "Vendeur").split(" ");
+    entete.appendChild(creerRond(profil.photo, noms[0], noms[1]));
+    const h = document.createElement("div");
+    h.innerHTML = "<h3></h3>";
+    h.querySelector("h3").textContent = annonce.vendeurNom || "Vendeur";
+    entete.appendChild(h);
+    infos.appendChild(entete);
+    if (profil.bio) {
+      const bio = document.createElement("p");
+      bio.className = "bio";
+      bio.textContent = profil.bio;
+      infos.appendChild(bio);
+    }
+    const zone = document.getElementById("annonces-vendeur");
+    zone.innerHTML = "";
+    const siennes = annonces.filter(
+      (x) => x.vendeur === annonce.vendeur && x.vendeurNom === annonce.vendeurNom
+    );
+    siennes.forEach((x) => zone.appendChild(carte(x, true)));
+    aller("vendeur");
+  }
+
+  function acheter(annonce) {
+    const finir = () => {
+      alert("Achat de « " + annonce.titre + " ». Le paiement MTN ou Airtel Money sera branché ici.");
+      aller("accueil");
+      afficherAnnonces();
+    };
+    if (!membre) {
+      demanderInscription("Inscrivez-vous pour acheter", finir);
+    } else {
+      finir();
+    }
+  }
+
+  function afficherProfil() {
+    const zone = document.getElementById("infos-profil");
+    const quitter = document.getElementById("quitter");
+    const mes = document.getElementById("mes-annonces");
+    const favs = document.getElementById("mes-favoris");
+    mes.innerHTML = "";
+    favs.innerHTML = "";
+    if (!membre) {
+      zone.textContent = "Vous n'êtes pas connecté.";
+      quitter.classList.add("cache");
+      document.getElementById("gain").textContent = "0 FCFA";
+      return;
+    }
+    quitter.classList.remove("cache");
+    zone.innerHTML = "";
+    const entete = document.createElement("div");
+    entete.className = "entete-profil";
+    entete.appendChild(creerRond(membre.photo, membre.prenom, membre.nom));
+    const texte = document.createElement("div");
+    texte.innerHTML = "<h3></h3><p class='tel'></p><p class='mail'></p>";
+    texte.querySelector("h3").textContent = membre.prenom + " " + membre.nom;
+    texte.querySelector(".tel").textContent = "Téléphone : " + membre.telephone;
+    texte.querySelector(".mail").textContent = "Google : " + membre.google;
+    entete.appendChild(texte);
+    zone.appendChild(entete);
+    if (membre.bio) {
+      const bio = document.createElement("p");
+      bio.className = "bio";
+      bio.textContent = membre.bio;
+      zone.appendChild(bio);
+    }
+    document.getElementById("gain").textContent = gains + " FCFA";
+
+    const miennes = annonces.filter((a) => a.vendeur === membre.telephone);
+    if (miennes.length === 0) {
+      mes.textContent = "Vous n'avez pas encore d'annonce.";
+    } else {
+      miennes.forEach((a) => mes.appendChild(carte(a, false)));
+    }
+
+    const favoris = annonces.filter((a) => estFavori(a));
+    if (favoris.length === 0) {
+      favs.textContent = "Touchez le cœur d'une annonce pour la retrouver ici.";
+    } else {
+      favoris.forEach((a) => favs.appendChild(carte(a, true)));
+    }
+  }
+
+  function afficherBooster() {
+    const choix = document.getElementById("boost-annonce");
+    choix.innerHTML = "";
+    const miennes = annonces.filter((a) => membre && a.vendeur === membre.telephone);
+    if (miennes.length === 0) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "Vous n'avez pas encore d'annonce";
+      choix.appendChild(o);
+    } else {
+      miennes.forEach((a) => {
+        const o = document.createElement("option");
+        o.value = a.id;
+        o.textContent = a.titre;
+        choix.appendChild(o);
+      });
+    }
+    majTotalBoost();
+  }
+
+  function majTotalBoost() {
+    const vues = Number(document.getElementById("boost-vues").value);
+    document.getElementById("boost-total").textContent = vues + " FCFA";
+  }
+
+  document.getElementById("boost-vues").onchange = majTotalBoost;
+
+  document.getElementById("payer-boost").onclick = () => {
+    const id = document.getElementById("boost-annonce").value;
+    if (!id) {
+      alert("Publiez d'abord une annonce.");
+      return;
+    }
+    const vues = Number(document.getElementById("boost-vues").value);
+    const a = annonces.find((x) => String(x.id) === String(id));
+    a.boost = (a.boost || 0) + vues;
+    sauverAnnonces();
+    alert("Annonce boostée pour " + vues + " vues, " + vues + " FCFA (paiement simulé).");
+    aller("accueil");
+    afficherAnnonces();
+  };
+
+  document.getElementById("btn-accueil").onclick = () => {
+    aller("accueil");
+    afficherAnnonces();
+  };
+
+  document.getElementById("btn-booster").onclick = () => {
+    if (!membre) {
+      demanderInscription("Inscrivez-vous pour booster", () => aller("booster"));
+    } else {
+      aller("booster");
+    }
+  };
+
+  document.getElementById("btn-publier").onclick = () => {
+    const ouvrir = () => {
+      if (!fraisValides()) {
+        aller("frais");
+      } else {
+        aller("publier");
+      }
+    };
+    if (!membre) {
+      demanderInscription("Inscrivez-vous pour publier", ouvrir);
+    } else {
+      ouvrir();
+    }
+  };
+
+  document.getElementById("btn-profil").onclick = () => {
+    if (!membre) {
+      demanderInscription("Inscription", () => aller("profil"));
+    } else {
+      aller("profil");
+    }
+  };
+
+  document.getElementById("retour-vendeur").onclick = () => {
+    aller("accueil");
+    afficherAnnonces();
+  };
+
+  document.getElementById("payer-frais").onclick = () => {
+    membre.fraisJusque = Date.now() + SEMAINE;
+    sauverMembre();
+    alert("Frais de " + FRAIS + " FCFA payés (simulé). Vous pouvez publier pendant 7 jours.");
+    aller("publier");
+  };
+
+  document.getElementById("quitter").onclick = () => {
+    localStorage.removeItem("connecte");
+    membre = null;
+    aller("accueil");
+    afficherAnnonces();
+  };
+
+  document.getElementById("vers-connexion").onclick = () => {
+    document.getElementById("erreur-connexion").textContent = "";
+    aller("connexion");
+  };
+  document.getElementById("vers-inscription").onclick = () => {
+    document.getElementById("erreur-inscription").textContent = "";
+    aller("inscription");
+  };
+
+  document.getElementById("connexion").onsubmit = function (e) {
+    e.preventDefault();
+    const tel = document.getElementById("c-telephone").value.trim();
+    const mdp = document.getElementById("c-mdp").value;
+    const compte = comptes[tel];
+    const erreur = document.getElementById("erreur-connexion");
+    if (!compte || compte.mdp !== empreinte(mdp)) {
+      erreur.textContent = "Numéro ou mot de passe incorrect.";
+      return;
+    }
+    erreur.textContent = "";
+    membre = compte;
+    localStorage.setItem("connecte", membre.telephone);
+    this.reset();
+    const suite = actionApresInscription;
+    actionApresInscription = null;
+    if (suite) suite(); else aller("accueil");
+    afficherAnnonces();
+  };
+
+  function reduirePhoto(fichier, taille, qualite, fin) {
+    const lecteur = new FileReader();
+    lecteur.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const echelle = Math.min(1, taille / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width * echelle;
+        canvas.height = img.height * echelle;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        fin(canvas.toDataURL("image/jpeg", qualite));
+      };
+      img.src = lecteur.result;
+    };
+    lecteur.readAsDataURL(fichier);
+  }
+
+  document.getElementById("photo").onchange = function () {
+    const fichier = this.files[0];
+    const apercu = document.getElementById("apercu");
+    if (!fichier) {
+      photoData = "";
+      apercu.classList.add("cache");
+      return;
+    }
+    reduirePhoto(fichier, 600, 0.7, (data) => {
+      photoData = data;
+      apercu.src = data;
+      apercu.classList.remove("cache");
+    });
+  };
+
+  document.getElementById("photo-profil").onchange = function () {
+    const fichier = this.files[0];
+    const apercu = document.getElementById("apercu-profil");
+    if (!fichier) {
+      photoProfilData = "";
+      apercu.classList.add("cache");
+      return;
+    }
+    reduirePhoto(fichier, 200, 0.7, (data) => {
+      photoProfilData = data;
+      apercu.src = data;
+      apercu.classList.remove("cache");
+    });
+  };
+
+  document.getElementById("inscription").onsubmit = function (e) {
+    e.preventDefault();
+    const erreur = document.getElementById("erreur-inscription");
+    const tel = document.getElementById("telephone").value.trim();
+    const mdp = document.getElementById("mdp").value;
+    const mdp2 = document.getElementById("mdp2").value;
+    if (mdp.length < 6) {
+      erreur.textContent = "Le mot de passe doit avoir au moins 6 caractères.";
+      return;
+    }
+    if (mdp !== mdp2) {
+      erreur.textContent = "Les deux mots de passe ne sont pas les mêmes.";
+      return;
+    }
+    if (comptes[tel]) {
+      erreur.textContent = "Ce numéro a déjà un compte. Connectez-vous.";
+      return;
+    }
+    erreur.textContent = "";
+    membre = {
+      nom: document.getElementById("nom").value,
+      prenom: document.getElementById("prenom").value,
+      telephone: tel,
+      google: document.getElementById("google").value,
+      mdp: empreinte(mdp),
+      photo: photoProfilData,
+      bio: document.getElementById("bio").value,
+      favoris: [],
+      fraisJusque: 0
+    };
+    sauverMembre();
+    photoProfilData = "";
+    document.getElementById("apercu-profil").classList.add("cache");
+    this.reset();
+    const suite = actionApresInscription;
+    actionApresInscription = null;
+    if (suite) suite(); else aller("accueil");
+  };
+
+  document.getElementById("formulaire").onsubmit = function (e) {
+    e.preventDefault();
+    annonces.unshift({
+      id: Date.now(),
+      vendeur: membre.telephone,
+      vendeurNom: membre.prenom + " " + membre.nom,
+      titre: document.getElementById("titre").value,
+      categorie: document.getElementById("categorie").value,
+      description: document.getElementById("description").value,
+      prix: document.getElementById("prix").value,
+      livraison: document.getElementById("livraison").checked,
+      photo: photoData,
+      vues: 0,
+      boost: 0
+    });
+    sauverAnnonces();
+    photoData = "";
+    document.getElementById("apercu").classList.add("cache");
+    this.reset();
+    aller("accueil");
+    afficherAnnonces();
+  };
+
+  afficherCategories();
+  afficherAnnonces();
+  aller("accueil");
+</script>
+</body>
+</html>
